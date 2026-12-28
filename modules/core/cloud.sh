@@ -40,6 +40,11 @@ _install_awscli() {
     local DISTRO="${ID:-debian}"
     local VERSION_NUM="${VERSION_ID:-0}"
 
+    if [[ "$DISTRO" == ubuntu && "$VERSION_NUM" == 26.04 ]]; then
+        apt-get install -y awscli && aws --version
+        return $?
+    fi
+
     # Ubuntu 24+ → instalar via pip para ter versão atual
     if [[ "$DISTRO" == "ubuntu" ]] && \
        [[ "$(echo "$VERSION_NUM >= 24.04" | bc -l 2>/dev/null || echo 0)" == "1" ]]; then
@@ -81,7 +86,7 @@ setup_aws() {
     spinner $!
 
     install_docker
-    _install_awscli
+    _install_awscli || return 1
 
     print_info "Configurando AWS CLI..."
     mkdir -p /root/.aws

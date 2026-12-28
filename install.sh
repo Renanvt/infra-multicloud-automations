@@ -17,7 +17,7 @@ else
 fi
 
 # Repository Base URL (Adjust branch if needed)
-REPO_BASE_URL="https://raw.githubusercontent.com/Renanvt/infra-cloud-aws-google/main"
+REPO_BASE_URL="https://raw.githubusercontent.com/Renanvt/infra-multicloud-automations/main"
 
 # Function to ensure module exists and source it
 ensure_module() {

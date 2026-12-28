@@ -242,7 +242,7 @@ gcloud compute ssh --zone "us-central1-a" "nome-da-vm"
 O comando abaixo baixa o instalador e todos os módulos necessários automaticamente:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/Renanvt/infra-cloud-aws-google/main/install.sh | sudo bash
+curl -sL https://raw.githubusercontent.com/Renanvt/infra-multicloud-automations/main/install.sh | sudo bash
 ```
 
 ### 3. Instalação Manual (Git)
@@ -250,7 +250,7 @@ Se preferir clonar o repositório completo:
 
 ```bash
 # 1. Clone o repositório
-git clone https://github.com/Renanvt/infra-cloud-aws-google.git infra-alob
+git clone https://github.com/Renanvt/infra-multicloud-automations.git infra-alob
 cd infra-alob
 
 # 2. Dê permissão de execução
