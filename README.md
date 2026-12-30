@@ -178,6 +178,46 @@ aws s3api get-public-access-block --bucket "$BACKUP"
 
 A política de mídia deve mostrar `IsPublic: true` e os quatro bloqueios de backups devem mostrar `true`. Bloqueios públicos definidos pela conta ou organização também se aplicam.
 
+#### IAM para mídias e backups
+
+Na instalação Arsenal Express, o usuário `jonatan-alobexpress` usa a política inline `ArsenalExpressMidiasEBackups`. Os comandos abaixo usam os nomes reais dos buckets dessa instalação. Em outra conta, ajuste os nomes antes de executar.
+
+```bash
+usuario=jonatan-alobexpress
+politica=ArsenalExpressMidiasEBackups
+MEDIA=arsenalexpress-evolution-media-4a2de6ca57
+BACKUP=arsenalexpress-backups-4a2de6ca57
+
+# Consulte o usuário. Execute o comando de criação apenas se receber NoSuchEntity.
+aws iam get-user --user-name "$usuario"
+# aws iam create-user --user-name "$usuario"
+
+aws iam put-user-policy --user-name "$usuario" --policy-name "$politica" \
+  --policy-document "$(cat <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::$MEDIA", "arn:aws:s3:::$BACKUP"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"],
+      "Resource": ["arn:aws:s3:::$MEDIA/*", "arn:aws:s3:::$BACKUP/*"]
+    }
+  ]
+}
+EOF
+)"
+
+# Confira os buckets e as ações autorizadas.
+aws iam get-user-policy --user-name "$usuario" --policy-name "$politica" \
+  --query PolicyDocument --output json
+```
+
+
 ### 1. Criar Bucket S3 (Para Backups e Evolution API)
 1. Acesse: [S3 Console](https://s3.console.aws.amazon.com/s3/)
 2. **Create bucket** (Crie DOIS buckets separados):
@@ -253,10 +293,7 @@ A política de mídia deve mostrar `IsPublic: true` e os quatro bloqueios de bac
 
 
 ### 2. Criar Usuário IAM
-1. Acesse IAM > Users > Create user.
-2. Nome: `seu_negocio-user`.
-3. Permissões: `AmazonS3FullAccess`.
-4. **Crie Access Keys** e SALVE-AS.
+Consulte [IAM para mídias e backups](#iam-para-mídias-e-backups) para criar o usuário e aplicar as permissões dos dois buckets. Se a aplicação precisar de uma chave de acesso, guarde o segredo no gerenciador de credenciais da implantação.
 
 ### 3. Criar Instância EC2
 1. **Imagem (AMI)**: `Ubuntu Server 22.04 LTS`.
@@ -608,26 +645,7 @@ O sistema inclui scripts para realizar backups completos (Banco de Dados + Volum
 ### 2. Permissões AWS
 Certifique-se de que as permissões foram configuradas conforme a [Seção de Preparação](#1-criar-bucket-s3-para-backups-e-evolution-api).
 
-Se você optou por criar um **Usuário IAM Dedicado** (em vez de usar a Bucket Policy no root), adicione esta política ao usuário:
-```json
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "PermissaoBackupS3",
-            "Effect": "Allow",
-            "Action": [
-                "s3:PutObject",
-                "s3:ListBucket"
-            ],
-            "Resource": [
-                "arn:aws:s3:::alobexpress-storage-2025",
-                "arn:aws:s3:::alobexpress-storage-2025/backups/*"
-            ]
-        }
-    ]
-}
-```
+Para o usuário da aplicação, use a [política de mídias e backups](#iam-para-mídias-e-backups). Ela permite enviar e recuperar os arquivos do backup.
 
 ### 3. O que é salvo?
 O script `backup_to_s3.sh` realiza o backup de todos os componentes críticos:
