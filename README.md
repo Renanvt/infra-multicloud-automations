@@ -185,8 +185,8 @@ Na instalação Arsenal Express, o usuário `jonatan-alobexpress` usa a polític
 ```bash
 usuario=jonatan-alobexpress
 politica=ArsenalExpressMidiasEBackups
-MEDIA=arsenalexpress-evolution-media-4a2de6ca57
-BACKUP=arsenalexpress-backups-4a2de6ca57
+MEDIA=arsenalexpress-evolution-media-40kd2035a
+BACKUP=arsenalexpress-backups-40kd2035a
 
 # Consulte o usuário. Execute o comando de criação apenas se receber NoSuchEntity.
 aws iam get-user --user-name "$usuario"
