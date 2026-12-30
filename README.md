@@ -218,6 +218,36 @@ aws iam get-user-policy --user-name "$usuario" --policy-name "$politica" \
 ```
 
 
+#### Preencher o instalador com os dados do S3
+
+No CloudShell da conta que contém os buckets, confira quantas chaves o usuário dedicado já tem. Substitua o nome de exemplo.
+
+```bash
+usuario='NOME_DO_USUARIO_IAM'
+aws iam list-access-keys --user-name "$usuario" \
+  --query 'length(AccessKeyMetadata)' --output text
+```
+
+Se o resultado for **0**, execute uma vez o comando abaixo em uma sessão privada. Ele exibe o novo par no terminal. Se já houver uma chave ativa com o segredo guardado, reutilize esse par. Se o segredo se perdeu, planeje a troca antes de desativar uma chave em uso.
+
+```bash
+aws iam create-access-key --user-name "$usuario" \
+  --query 'AccessKey.{AccessKey:AccessKeyId,SecretAccessKey:SecretAccessKey}' \
+  --output json --no-cli-pager
+```
+
+| Campo do instalador | Valor |
+| --- | --- |
+| Access Key | Valor de `AccessKey` na saída do comando |
+| Secret access key | Valor de `SecretAccessKey` do mesmo par |
+| Nome do Bucket S3 | Nome do bucket privado de backups |
+| Nome do Bucket S3 Evolution | Nome do bucket de mídias da Evolution API |
+| Zona S3 | Região dos buckets. Para Ohio, `us-east-2` |
+| Endpoint S3 | Para Ohio, `s3.us-east-2.amazonaws.com`. Se o campo pedir uma URL, use `https://s3.us-east-2.amazonaws.com` |
+
+Copie o par diretamente para o instalador e guarde-o em um gerenciador de senhas. A AWS exibe o segredo somente na criação. Mantenha os valores fora do Git, de capturas de tela e de logs compartilhados.
+
+
 ### 1. Criar Bucket S3 (Para Backups e Evolution API)
 1. Acesse: [S3 Console](https://s3.console.aws.amazon.com/s3/)
 2. **Create bucket** (Crie DOIS buckets separados):
