@@ -122,6 +122,62 @@ Escolha seu provedor de nuvem e siga os passos detalhados de preparação.
 
 ## Opção A: Amazon AWS
 
+### SHELL
+
+No AWS CloudShell (Bash), consulte o plano da conta e confira o tipo de instância em Ohio. O segundo comando mostra a elegibilidade do tipo, a quantidade de vCPUs e a memória em MiB. Para conferir o saldo disponível, abra **Billing → Credits**.
+
+```bash
+export AWS_REGION=us-east-2
+aws freetier get-account-plan-state --region us-east-1
+aws ec2 describe-instance-types --region "$AWS_REGION" --instance-types m7i-flex.large \
+  --query 'InstanceTypes[0].[FreeTierEligible,VCpuInfo.DefaultVCpus,MemoryInfo.SizeInMiB]' --output table
+```
+
+Para preparar o S3 sem Dify, use o mesmo terminal. Os nomes abaixo usam o número da conta como sufixo. Se você já criou os buckets, atribua seus nomes reais a `MEDIA` e `BACKUP` e pule o bloco de criação.
+
+```bash
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+MEDIA="arsenalexpress-evolution-media-${ACCOUNT}"
+BACKUP="arsenalexpress-backups-${ACCOUNT}"
+```
+
+**Criar os dois buckets em Ohio**
+
+```bash
+for bucket in "$MEDIA" "$BACKUP"; do
+  aws s3api create-bucket --bucket "$bucket" --region "$AWS_REGION" \
+    --create-bucket-configuration LocationConstraint="$AWS_REGION" || break
+done
+```
+
+**Aplicar as permissões**. Os objetos de mídia ficam disponíveis para download por quem tiver o link. O bucket de backups mantém o bloqueio completo de acesso público.
+
+```bash
+aws s3api put-public-access-block --bucket "$BACKUP" \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws s3api put-public-access-block --bucket "$MEDIA" \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=false,RestrictPublicBuckets=false
+
+aws s3api put-bucket-policy --bucket "$MEDIA" --policy "$(cat <<EOF
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::$MEDIA/*"}]}
+EOF
+)"
+
+aws s3api put-bucket-cors --bucket "$MEDIA" \
+  --cors-configuration '{"CORSRules":[{"AllowedMethods":["GET","HEAD"],"AllowedOrigins":["*"],"AllowedHeaders":["*"]}]}'
+```
+
+**Conferir o resultado**
+
+```bash
+aws s3api get-bucket-policy-status --bucket "$MEDIA"
+aws s3api get-bucket-cors --bucket "$MEDIA"
+aws s3api get-public-access-block --bucket "$BACKUP"
+```
+
+A política de mídia deve mostrar `IsPublic: true` e os quatro bloqueios de backups devem mostrar `true`. Bloqueios públicos definidos pela conta ou organização também se aplicam.
+
 ### 1. Criar Bucket S3 (Para Backups e Evolution API)
 1. Acesse: [S3 Console](https://s3.console.aws.amazon.com/s3/)
 2. **Create bucket** (Crie DOIS buckets separados):
